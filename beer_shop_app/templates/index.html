@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Raj beer shopee{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">📊 Dashboard - Tables Overview</h2>
+    </div>
+</div>
+
+<div class="row" id="tablesContainer">
+    <!-- Tables will be loaded here dynamically -->
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    loadTables();
+    
+    // Refresh every 10 seconds
+    setInterval(loadTables, 10000);
+});
+
+function loadTables() {
+    $.get('/api/tables', function(tables) {
+        let html = '';
+        tables.forEach(function(table) {
+            const statusClass = table.status === 'Free' ? 'success' : 'danger';
+            const statusIcon = table.status === 'Free' ? '✅' : '🔴';
+            
+            html += `
+                <div class="col-md-4 col-lg-3 mb-4">
+                    <div class="card table-card ${table.status === 'Free' ? 'border-success' : 'border-danger'}" 
+                         onclick="openTable(${table.table_id}, '${table.table_name}', '${table.status}')">
+                        <div class="card-body text-center">
+                            <h3 class="card-title">${table.table_name}</h3>
+                            <p class="status-badge">
+                                <span class="badge bg-${statusClass} fs-5">
+                                    ${statusIcon} ${table.status}
+                                </span>
+                            </p>
+                            <button class="btn btn-primary btn-sm mt-2">
+                                ${table.status === 'Free' ? 'Start Order' : 'View Order'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        $('#tablesContainer').html(html);
+    });
+}
+
+function openTable(tableId, tableName, status) {
+    window.location.href = `/order/${tableId}`;
+}
+</script>
+{% endblock %}

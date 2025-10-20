@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Raj beer shopee{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">📊 Reports</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#salesReport">💰 Sales Report</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#inventoryReport">📦 Inventory Report</a>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <!-- Sales Report Tab -->
+            <div class="tab-pane fade show active" id="salesReport">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">Select Date</label>
+                                <input type="date" class="form-control" id="salesDate">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-primary w-100" onclick="loadSalesReport()">Load Report</button>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>📄 Monthly PDF Reports</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Year</label>
+                                <select class="form-control" id="salesYear">
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2025">2025</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Month</label>
+                                <select class="form-control" id="salesMonth">
+                                    <option value="1">January</option>
+                                    <option value="2">February</option>
+                                    <option value="3">March</option>
+                                    <option value="4">April</option>
+                                    <option value="5">May</option>
+                                    <option value="6">June</option>
+                                    <option value="7">July</option>
+                                    <option value="8">August</option>
+                                    <option value="9">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-success w-100" onclick="downloadMonthlySalesPDF()">
+                                    📥 Download Sales PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Summary Cards -->
+                <div class="row mb-4" id="salesSummary">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <h6>Total Orders</h6>
+                                <h3 id="totalOrders">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <h6>Total Sales</h6>
+                                <h3 id="totalSales">₹0.00</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <h6>Beers Sold</h6>
+                                <h3 id="beersSold">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body">
+                                <h6>Other Items Sold</h6>
+                                <h3 id="othersSold">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Detailed Sales Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Detailed Sales</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Table</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Tax</th>
+                                        <th>Total</th>
+                                        <th>Payment</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesDetailsList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Inventory Report Tab -->
+            <div class="tab-pane fade" id="inventoryReport">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6>📄 PDF Reports</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-success" onclick="downloadInventoryPDF()">
+                                    📥 Download Inventory PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-warning">
+                        <h5 class="mb-0">⚠️ Low Stock Items</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-danger">
+                                <thead>
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Current Stock</th>
+                                        <th>Reorder Level</th>
+                                        <th>Unit Price</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lowStockList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">🍺 Beer Inventory Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Beer Name</th>
+                                                <th>Stock</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="beerStatusList"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">🍟 Other Products Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Product Name</th>
+                                                <th>Stock</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="otherStatusList"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Set today's date
+    const today = new Date().toISOString().split('T')[0];
+    $('#salesDate').val(today);
+    
+    // Set current year and month for PDF downloads
+    const now = new Date();
+    $('#salesYear').val(now.getFullYear());
+    $('#salesMonth').val(now.getMonth() + 1);
+    
+    loadSalesReport();
+    loadInventoryReport();
+});
+
+function loadSalesReport() {
+    const date = $('#salesDate').val();
+    
+    $.get('/api/reports/sales', { date: date }, function(data) {
+        // Update summary
+        $('#totalOrders').text(data.summary.total_orders || 0);
+        $('#totalSales').text('₹' + (data.summary.total_sales || 0).toFixed(2));
+        $('#beersSold').text(data.items_count.beers_sold || 0);
+        $('#othersSold').text(data.items_count.others_sold || 0);
+        
+        // Update detailed sales
+        let html = '';
+        if (data.sales.length === 0) {
+            html = '<tr><td colspan="8" class="text-center text-muted">No sales found for this date</td></tr>';
+        } else {
+            data.sales.forEach(function(sale) {
+                const saleTime = new Date(sale.sale_date).toLocaleTimeString();
+                html += `
+                    <tr>
+                        <td>#${sale.order_id}</td>
+                        <td>${sale.table_name}</td>
+                        <td><span class="badge bg-secondary">${sale.order_type}</span></td>
+                        <td>₹${sale.total_amount.toFixed(2)}</td>
+                        <td>₹${sale.tax_amount.toFixed(2)}</td>
+                        <td><strong>₹${sale.final_amount.toFixed(2)}</strong></td>
+                        <td><span class="badge bg-info">${sale.payment_method}</span></td>
+                        <td>${saleTime}</td>
+                    </tr>
+                `;
+            });
+        }
+        $('#salesDetailsList').html(html);
+    });
+}
+
+function loadInventoryReport() {
+    $.get('/api/reports/inventory', function(data) {
+        // Low stock items
+        let lowStockHtml = '';
+        let lowStockItems = [];
+        
+        data.beers.forEach(function(beer) {
+            if (beer.low_stock) {
+                lowStockItems.push({
+                    name: beer.beer_name,
+                    category: 'Beer',
+                    stock: beer.stock_qty,
+                    reorder: beer.reorder_level,
+                    price: beer.unit_price
+                });
+            }
+        });
+        
+        data.others.forEach(function(product) {
+            if (product.low_stock) {
+                lowStockItems.push({
+                    name: product.product_name,
+                    category: 'Other',
+                    stock: product.stock_qty,
+                    reorder: product.reorder_level,
+                    price: product.unit_price
+                });
+            }
+        });
+        
+        if (lowStockItems.length === 0) {
+            lowStockHtml = '<tr><td colspan="5" class="text-center text-success">✓ All items are well stocked!</td></tr>';
+        } else {
+            lowStockItems.forEach(function(item) {
+                lowStockHtml += `
+                    <tr>
+                        <td><strong>${item.name}</strong></td>
+                        <td><span class="badge bg-secondary">${item.category}</span></td>
+                        <td><strong>${item.stock}</strong></td>
+                        <td>${item.reorder}</td>
+                        <td>₹${item.price.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        }
+        $('#lowStockList').html(lowStockHtml);
+        
+        // Beer status
+        let beerHtml = '';
+        data.beers.forEach(function(beer) {
+            const status = beer.low_stock ? 
+                '<span class="badge bg-danger">Low Stock</span>' : 
+                '<span class="badge bg-success">OK</span>';
+            
+            beerHtml += `
+                <tr class="${beer.low_stock ? 'table-danger' : ''}">
+                    <td>${beer.beer_name}</td>
+                    <td><strong>${beer.stock_qty}</strong></td>
+                    <td>${status}</td>
+                </tr>
+            `;
+        });
+        $('#beerStatusList').html(beerHtml);
+        
+        // Other products status
+        let otherHtml = '';
+        data.others.forEach(function(product) {
+            const status = product.low_stock ? 
+                '<span class="badge bg-danger">Low Stock</span>' : 
+                '<span class="badge bg-success">OK</span>';
+            
+            otherHtml += `
+                <tr class="${product.low_stock ? 'table-danger' : ''}">
+                    <td>${product.product_name}</td>
+                    <td><strong>${product.stock_qty}</strong></td>
+                    <td>${status}</td>
+                </tr>
+            `;
+        });
+        $('#otherStatusList').html(otherHtml);
+    });
+}
+
+function downloadMonthlySalesPDF() {
+    const year = $('#salesYear').val();
+    const month = $('#salesMonth').val();
+    
+    if (!year || !month) {
+        alert('Please select both year and month');
+        return;
+    }
+    
+    // Create download URL
+    const url = `/api/reports/sales/monthly_pdf?year=${year}&month=${month}`;
+    
+    // Create temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales_report_${year}_${month.toString().padStart(2, '0')}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function downloadInventoryPDF() {
+    // Create download URL
+    const url = '/api/reports/inventory/monthly_pdf';
+    
+    // Create temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inventory_report.pdf';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Management - Raj beer shopee{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">📦 Inventory Management</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#beerInventory">🍺 Beer Inventory</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#otherInventory">🍟 Other Products</a>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <!-- Beer Inventory Tab -->
+            <div class="tab-pane fade show active" id="beerInventory">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Beer Name</th>
+                                        <th>Stock Qty</th>
+                                        <th>Unit Price (₹)</th>
+                                        <th>Reorder Level</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="beerInventoryList"></tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3">
+                            <button class="btn btn-success" onclick="showAddModal('beer')">
+                                ➕ Add New Beer
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Other Products Tab -->
+            <div class="tab-pane fade" id="otherInventory">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Stock Qty</th>
+                                        <th>Unit Price (₹)</th>
+                                        <th>Reorder Level</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="otherInventoryList"></tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3">
+                            <button class="btn btn-success" onclick="showAddModal('other')">
+                                ➕ Add New Product
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Inventory</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <input type="hidden" id="editType">
+                
+                <div class="mb-3">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-control" id="editName">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Stock Quantity</label>
+                    <input type="number" class="form-control" id="editStock" min="0">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Unit Price (₹)</label>
+                    <input type="number" class="form-control" id="editPrice" min="0" step="0.01">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Reorder Level</label>
+                    <input type="number" class="form-control" id="editReorder" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Item Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalTitle">Add New Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="addType">
+                
+                <div class="mb-3">
+                    <label class="form-label" id="addNameLabel">Name</label>
+                    <input type="text" class="form-control" id="addName" placeholder="Enter item name">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Stock Quantity</label>
+                    <input type="number" class="form-control" id="addStock" min="0" placeholder="0">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Unit Price (₹)</label>
+                    <input type="number" class="form-control" id="addPrice" min="0" step="0.01" placeholder="0.00">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Reorder Level</label>
+                    <input type="number" class="form-control" id="addReorder" min="0" placeholder="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="saveNewItem()">Add Item</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    loadInventory();
+});
+
+function loadInventory() {
+    // Load beer inventory
+    $.get('/api/inventory/beers', function(beers) {
+        let html = '';
+        beers.forEach(function(beer) {
+            const lowStock = beer.stock_qty <= beer.reorder_level;
+            const rowClass = lowStock ? 'table-danger' : '';
+            const status = lowStock ? '<span class="badge bg-danger">⚠️ Low Stock</span>' : '<span class="badge bg-success">✓ OK</span>';
+            
+            html += `
+                <tr class="${rowClass}">
+                    <td>${beer.beer_name}</td>
+                    <td><strong>${beer.stock_qty}</strong></td>
+                    <td>₹${beer.unit_price.toFixed(2)}</td>
+                    <td>${beer.reorder_level}</td>
+                    <td>${status}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick='editItem(${beer.beer_id}, "beer", "${beer.beer_name}", ${beer.stock_qty}, ${beer.unit_price}, ${beer.reorder_level})'>
+                            Edit
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick='deleteItem(${beer.beer_id}, "beer", "${beer.beer_name}")'>
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $('#beerInventoryList').html(html);
+    });
+    
+    // Load other products inventory
+    $.get('/api/inventory/others', function(products) {
+        let html = '';
+        products.forEach(function(product) {
+            const lowStock = product.stock_qty <= product.reorder_level;
+            const rowClass = lowStock ? 'table-danger' : '';
+            const status = lowStock ? '<span class="badge bg-danger">⚠️ Low Stock</span>' : '<span class="badge bg-success">✓ OK</span>';
+            
+            html += `
+                <tr class="${rowClass}">
+                    <td>${product.product_name}</td>
+                    <td><strong>${product.stock_qty}</strong></td>
+                    <td>₹${product.unit_price.toFixed(2)}</td>
+                    <td>${product.reorder_level}</td>
+                    <td>${status}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick='editItem(${product.product_id}, "other", "${product.product_name}", ${product.stock_qty}, ${product.unit_price}, ${product.reorder_level})'>
+                            Edit
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick='deleteItem(${product.product_id}, "other", "${product.product_name}")'>
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $('#otherInventoryList').html(html);
+    });
+}
+
+function editItem(id, type, name, stock, price, reorder) {
+    $('#editId').val(id);
+    $('#editType').val(type);
+    $('#editName').val(name);
+    $('#editStock').val(stock);
+    $('#editPrice').val(price);
+    $('#editReorder').val(reorder);
+    
+    $('#editModal').modal('show');
+}
+
+function saveEdit() {
+    const id = $('#editId').val();
+    const type = $('#editType').val();
+    const data = {
+        [type === 'beer' ? 'beer_name' : 'product_name']: $('#editName').val(),
+        stock_qty: parseInt($('#editStock').val()),
+        unit_price: parseFloat($('#editPrice').val()),
+        reorder_level: parseInt($('#editReorder').val())
+    };
+    
+    const url = type === 'beer' ? `/api/inventory/beer/${id}` : `/api/inventory/other/${id}`;
+    
+    $.ajax({
+        url: url,
+        method: 'PUT',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function() {
+            $('#editModal').modal('hide');
+            loadInventory();
+            alert('Inventory updated successfully!');
+        }
+    });
+}
+
+function deleteItem(id, type, name) {
+    if (confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
+        const url = type === 'beer' ? `/api/inventory/beer/${id}` : `/api/inventory/other/${id}`;
+        
+        $.ajax({
+            url: url,
+            method: 'DELETE',
+            success: function() {
+                loadInventory();
+                alert('Item deleted successfully!');
+            },
+            error: function() {
+                alert('Error deleting item. Please try again.');
+            }
+        });
+    }
+}
+
+function showAddModal(type) {
+    $('#addType').val(type);
+    
+    if (type === 'beer') {
+        $('#addModalTitle').text('Add New Beer');
+        $('#addNameLabel').text('Beer Name');
+        $('#addName').attr('placeholder', 'Enter beer name');
+    } else {
+        $('#addModalTitle').text('Add New Product');
+        $('#addNameLabel').text('Product Name');
+        $('#addName').attr('placeholder', 'Enter product name');
+    }
+    
+    // Clear form
+    $('#addName').val('');
+    $('#addStock').val('');
+    $('#addPrice').val('');
+    $('#addReorder').val('');
+    
+    $('#addModal').modal('show');
+}
+
+function saveNewItem() {
+    const type = $('#addType').val();
+    const name = $('#addName').val().trim();
+    const stock = parseInt($('#addStock').val()) || 0;
+    const price = parseFloat($('#addPrice').val()) || 0;
+    const reorder = parseInt($('#addReorder').val()) || 0;
+    
+    if (!name) {
+        alert('Please enter a name for the item.');
+        return;
+    }
+    
+    const data = {
+        [type === 'beer' ? 'beer_name' : 'product_name']: name,
+        stock_qty: stock,
+        unit_price: price,
+        reorder_level: reorder
+    };
+    
+    const url = type === 'beer' ? '/api/inventory/beer' : '/api/inventory/other';
+    
+    $.ajax({
+        url: url,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function() {
+            $('#addModal').modal('hide');
+            loadInventory();
+            alert('Item added successfully!');
+        },
+        error: function() {
+            alert('Error adding item. Please try again.');
+        }
+    });
+}
+</script>
+{% endblock %}

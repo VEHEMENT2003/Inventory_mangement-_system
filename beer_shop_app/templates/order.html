@@ -1,0 +1,555 @@
+{% extends "base.html" %}
+
+{% block title %}Order - Table {{ table_id }} - Raj beer shopee{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>📝 Order Management - <span id="tableName">Table {{ table_id }}</span></h2>
+            <a href="/" class="btn btn-secondary">← Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Products Section -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#beers">🍺 Beers</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#others">🍟 Other Products</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- Beers Tab -->
+                    <div class="tab-pane fade show active" id="beers">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Beer Name</th>
+                                        <th>Stock</th>
+                                        <th>Price</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="beersList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Other Products Tab -->
+                    <div class="tab-pane fade" id="others">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Stock</th>
+                                        <th>Price</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="othersList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Current Order Section -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Current Order</h5>
+            </div>
+            <div class="card-body">
+                <div id="orderItems">
+                    <p class="text-muted text-center">No items in order yet</p>
+                </div>
+                
+                <hr>
+                
+                <div class="order-summary">
+                    <div class="d-flex justify-content-between fs-5">
+                        <strong>Total:</strong>
+                        <strong id="totalAmount" class="text-primary">₹0.00</strong>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <label class="form-label">Payment Method:</label>
+                    <select id="paymentMethod" class="form-select">
+                        <option value="Cash">Cash</option>
+                        <option value="Card">Card</option>
+                        <option value="UPI">UPI</option>
+                    </select>
+                </div>
+                
+                <button id="checkoutBtn" class="btn btn-success w-100 mt-3" disabled>
+                    💳 Checkout & Print Bill
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Bill Modal -->
+<div class="modal fade" id="billModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bill Receipt</h5>
+                <button type="button" class="btn-close" onclick="closeBillModal()"></button>
+            </div>
+            <div class="modal-body" id="billContent"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Print</button>
+                <button type="button" class="btn btn-secondary" onclick="closeBillModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentOrderId = null;
+let currentOrder = [];
+const tableId = parseInt('{{ table_id }}');
+let tableName = 'Table {{ table_id }}';
+
+$(document).ready(function() {
+    loadTableName();
+    loadProducts();
+    loadCurrentOrder();
+    
+    $('#checkoutBtn').click(function() {
+        if (currentOrderId) {
+            checkoutOrder();
+        }
+    });
+});
+
+function loadTableName() {
+    $.get('/api/tables', function(tables) {
+        const table = tables.find(t => t.table_id === tableId);
+        if (table) {
+            tableName = table.table_name;
+            $('#tableName').text(tableName);
+        }
+    });
+}
+
+function loadProducts() {
+    // Load beers
+    $.get('/api/inventory/beers', function(beers) {
+        let html = '';
+        beers.forEach(function(beer) {
+            const lowStock = beer.stock_qty <= beer.reorder_level;
+            const rowClass = lowStock ? 'table-danger' : '';
+            const stockText = lowStock ? `⚠️ ${beer.stock_qty}` : beer.stock_qty;
+            
+            html += `
+                <tr class="${rowClass}">
+                    <td>${beer.beer_name}</td>
+                    <td>${stockText}</td>
+                    <td>₹${beer.unit_price.toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" 
+                                onclick="addItem(${beer.beer_id}, 'beer', '${beer.beer_name}', ${beer.unit_price})"
+                                ${beer.stock_qty <= 0 ? 'disabled' : ''}>
+                            Add
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $('#beersList').html(html);
+    });
+    
+    // Load other products
+    $.get('/api/inventory/others', function(products) {
+        let html = '';
+        products.forEach(function(product) {
+            const lowStock = product.stock_qty <= product.reorder_level;
+            const rowClass = lowStock ? 'table-danger' : '';
+            const stockText = lowStock ? `⚠️ ${product.stock_qty}` : product.stock_qty;
+            
+            html += `
+                <tr class="${rowClass}">
+                    <td>${product.product_name}</td>
+                    <td>${stockText}</td>
+                    <td>₹${product.unit_price.toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" 
+                                onclick="addItem(${product.product_id}, 'other', '${product.product_name}', ${product.unit_price})"
+                                ${product.stock_qty <= 0 ? 'disabled' : ''}>
+                            Add
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $('#othersList').html(html);
+    });
+}
+
+function loadCurrentOrder() {
+    $.get(`/api/order/${tableId}/current`, function(order) {
+        if (order) {
+            currentOrderId = order.order_id;
+            currentOrder = order.items;
+            
+            // Ensure SNX item is present in current order
+            const hasSnx = currentOrder.some(item => item.product_name === 'SNX (Snacks)');
+            if (!hasSnx) {
+                // Add SNX item to current order display
+                currentOrder.unshift({
+                    item_id: 'snx-temp',
+                    product_name: 'SNX (Snacks)',
+                    product_type: 'snacks',
+                    quantity: 0,
+                    price: 10.00
+                });
+            }
+            
+            console.log('Loaded existing order:', currentOrderId, 'with', currentOrder.length, 'items');
+            displayOrder();
+        } else {
+            // Create new order
+            console.log('Creating new order for table:', tableId);
+            $.ajax({
+                url: '/api/order',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    table_id: tableId,
+                    order_type: tableId === 7 ? 'Parcel' : 'Dine-In'
+                }),
+                success: function(response) {
+                    currentOrderId = response.order_id;
+                    // Add SNX item to current order display immediately
+                    currentOrder = [{
+                        item_id: 'snx-temp',
+                        product_name: 'SNX (Snacks)',
+                        product_type: 'snacks',
+                        quantity: 0,
+                        price: 10.00
+                    }];
+                    console.log('Created new order:', currentOrderId);
+                    displayOrder();
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error creating order:', error);
+                    console.error('Response:', xhr.responseText);
+                    const errorMsg = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Failed to create order';
+                    alert(errorMsg + ' Please refresh the page and try again.');
+                }
+            });
+        }
+    }).fail(function(xhr, status, error) {
+        console.error('Error loading current order:', error);
+        console.error('Response:', xhr.responseText);
+        alert('Failed to load order. Please refresh the page.');
+    });
+}
+
+function addItem(productId, productType, productName, price) {
+    console.log('=== ADD ITEM DEBUG ===');
+    console.log('productId:', productId, typeof productId);
+    console.log('productType:', productType, typeof productType);
+    console.log('productName:', productName, typeof productName);
+    console.log('price:', price, typeof price);
+    console.log('currentOrderId:', currentOrderId, typeof currentOrderId);
+    
+    if (!currentOrderId) {
+        alert('Please wait, initializing order...');
+        return;
+    }
+    
+    if (!productId || !productType) {
+        alert('Error: Missing product information');
+        return;
+    }
+    
+    console.log('Sending AJAX request...');
+    
+    $.ajax({
+        url: `/api/order/${currentOrderId}/add_item`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            product_id: parseInt(productId),
+            product_type: productType,
+            quantity: 1
+        }),
+        success: function(response) {
+            console.log('✓ Item added successfully:', response);
+            loadCurrentOrder();
+            loadProducts();
+        },
+        error: function(xhr, status, error) {
+            console.error('✗ Error adding item:', error);
+            console.error('Status:', status);
+            console.error('Response:', xhr.responseText);
+            console.error('Status Code:', xhr.status);
+            
+            let errorMsg = 'Failed to add item';
+            try {
+                const response = JSON.parse(xhr.responseText);
+                errorMsg = response.error || errorMsg;
+            } catch (e) {
+                errorMsg = xhr.responseText || errorMsg;
+            }
+            
+            alert('Error: ' + errorMsg);
+        }
+    });
+}
+
+function updateQuantity(itemId, change) {
+    const item = currentOrder.find(i => i.item_id === itemId);
+    if (item) {
+        const newQty = item.quantity + change;
+        
+        // Handle SNX item specially
+        if (item.product_name === 'SNX (Snacks)') {
+            if (itemId === 'snx-temp') {
+                // This is a temporary SNX item, update locally and sync with backend
+                item.quantity = newQty;
+                displayOrder();
+                
+                // Sync with backend - find the real SNX item in database
+                $.ajax({
+                    url: `/api/order/${currentOrderId}/update_snx_quantity`,
+                    method: 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        quantity: newQty
+                    }),
+                    success: function() {
+                        console.log('SNX quantity updated to:', newQty);
+                    },
+                    error: function() {
+                        console.error('Failed to update SNX quantity');
+                    }
+                });
+            } else {
+                // This is a real SNX item from database
+                $.ajax({
+                    url: `/api/order/${currentOrderId}/update_quantity`,
+                    method: 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        item_id: itemId,
+                        quantity: newQty
+                    }),
+                    success: function() {
+                        loadCurrentOrder();
+                    }
+                });
+            }
+        } else {
+            // Regular items
+            $.ajax({
+                url: `/api/order/${currentOrderId}/update_quantity`,
+                method: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    item_id: itemId,
+                    quantity: newQty
+                }),
+                success: function() {
+                    loadCurrentOrder();
+                }
+            });
+        }
+    }
+}
+
+function removeItem(itemId) {
+    if (confirm('Remove this item?')) {
+        $.ajax({
+            url: `/api/order/${currentOrderId}/remove_item/${itemId}`,
+            method: 'DELETE',
+            success: function() {
+                loadCurrentOrder();
+            }
+        });
+    }
+}
+
+function displayOrder() {
+    if (currentOrder.length === 0) {
+        $('#orderItems').html('<p class="text-muted text-center">No items in order yet</p>');
+        $('#checkoutBtn').prop('disabled', true);
+        updateTotals(0);
+        return;
+    }
+    
+    let html = '<div class="list-group">';
+    let subtotal = 0;
+    
+    // Sort items to show SNX first
+    const sortedOrder = currentOrder.sort((a, b) => {
+        if (a.product_name === 'SNX (Snacks)') return -1;
+        if (b.product_name === 'SNX (Snacks)') return 1;
+        return 0;
+    });
+    
+    sortedOrder.forEach(function(item) {
+        const itemTotal = item.quantity * item.price;
+        subtotal += itemTotal;
+        
+        // Special styling for SNX item
+        const isSnx = item.product_name === 'SNX (Snacks)';
+        const itemClass = isSnx ? 'list-group-item bg-light' : 'list-group-item';
+        const removeButton = isSnx ? '' : `<button class="btn btn-sm btn-danger" onclick="removeItem(${item.item_id})">×</button>`;
+        
+        html += `
+            <div class="${itemClass}">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="mb-1">${item.product_name}</h6>
+                        <small class="text-muted">₹${item.price.toFixed(2)} each</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-secondary" onclick="updateQuantity(${item.item_id}, -1)">-</button>
+                            <button class="btn btn-outline-secondary disabled">${item.quantity}</button>
+                            <button class="btn btn-outline-secondary" onclick="updateQuantity(${item.item_id}, 1)">+</button>
+                        </div>
+                        <span class="fw-bold" style="min-width: 80px; text-align: right;">₹${itemTotal.toFixed(2)}</span>
+                        ${removeButton}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    $('#orderItems').html(html);
+    $('#checkoutBtn').prop('disabled', false);
+    
+    updateTotals(subtotal);
+}
+
+function updateTotals(total) {
+    $('#totalAmount').text('₹' + total.toFixed(2));
+}
+
+function checkoutOrder() {
+    const paymentMethod = $('#paymentMethod').val();
+    
+    $.ajax({
+        url: `/api/order/${currentOrderId}/checkout`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            payment_method: paymentMethod
+        }),
+        success: function(response) {
+            generateBill(response, paymentMethod);
+            
+            $('#billModal').modal('show');
+        },
+        error: function(xhr, status, error) {
+            console.error('Error during checkout:', error);
+            alert('Failed to process checkout. Please try again.');
+        }
+    });
+}
+
+function generateBill(data, paymentMethod) {
+    const now = new Date().toLocaleString();
+    
+    let itemsHtml = '';
+    let totalAmount = 0;
+    
+    // Add SNX item first with quantity 0
+    itemsHtml += `
+        <tr>
+            <td>SNX (Snacks)</td>
+            <td class="text-center">0</td>
+            <td class="text-end">₹10.00</td>
+            <td class="text-end">₹0.00</td>
+        </tr>
+    `;
+    
+    // Add other items
+    currentOrder.forEach(function(item) {
+        const itemTotal = item.quantity * item.price;
+        totalAmount += itemTotal;
+        itemsHtml += `
+            <tr>
+                <td>${item.product_name}</td>
+                <td class="text-center">${item.quantity}</td>
+                <td class="text-end">₹${item.price.toFixed(2)}</td>
+                <td class="text-end">₹${itemTotal.toFixed(2)}</td>
+            </tr>
+        `;
+    });
+    
+    const billHtml = `
+        <div class="bill-print">
+            <div class="text-center mb-4">
+                <h3>🍺 Raj beer shopee</h3>
+                <p class="mb-0">Billing Receipt</p>
+                <small>${now}</small>
+            </div>
+            
+            <div class="mb-3">
+                <strong>Table:</strong> ${tableName}<br>
+                <strong>Order #:</strong> ${currentOrderId}<br>
+                <strong>Payment:</strong> ${paymentMethod}
+            </div>
+            
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-end">Rate</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${itemsHtml}
+                </tbody>
+            </table>
+            
+            <div class="text-end">
+                <hr>
+                <h5><strong>Total:</strong> ₹${totalAmount.toFixed(2)}</h5>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="mb-0">Thank you for your visit!</p>
+                <small>Please visit again</small>
+            </div>
+        </div>
+    `;
+    
+    $('#billContent').html(billHtml);
+}
+
+function closeBillModal() {
+    $('#billModal').modal('hide');
+    // Redirect to dashboard after modal is closed
+    setTimeout(function() {
+        window.location.href = '/';
+    }, 300);
+}
+</script>
+{% endblock %}

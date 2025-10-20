@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍺 Raj beer shopee managment - Launcher</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        
+        .title {
+            color: #333;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+        
+        .launch-btn {
+            background: linear-gradient(45deg, #0d6efd, #198754);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            min-width: 200px;
+        }
+        
+        .launch-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .instructions {
+            margin-top: 30px;
+            text-align: left;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #0d6efd;
+        }
+        
+        .instructions h3 {
+            color: #0d6efd;
+            margin-top: 0;
+        }
+        
+        .instructions ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin: 8px 0;
+            color: #555;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🍺</div>
+        <h1 class="title">Raj beer shopee managment</h1>
+        <p class="subtitle">Complete Beer Shop Management System</p>
+        
+        <button class="launch-btn" onclick="launchApp()">
+            🚀 Launch Application
+        </button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <div class="instructions">
+            <h3>📋 How to Use:</h3>
+            <ol>
+                <li>Click "Launch Application" button above</li>
+                <li>Wait for the server to start (about 10-15 seconds)</li>
+                <li>Your browser will automatically open the application</li>
+                <li>Start managing your beer shop!</li>
+            </ol>
+            
+            <h3>🎯 Features Available:</h3>
+            <ul>
+                <li>📊 Dashboard - View all tables</li>
+                <li>📝 Order Management - Take orders and generate bills</li>
+                <li>📦 Inventory Management - Manage beer and other products</li>
+                <li>📈 Reports - View sales and inventory reports</li>
+            </ul>
+        </div>
+        
+        <div class="footer">
+            <p>💡 <strong>Tip:</strong> Keep this window open while using the application</p>
+            <p>🔄 To restart: Close the browser tab and click "Launch Application" again</p>
+        </div>
+    </div>
+
+    <script>
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function launchApp() {
+            showStatus('🚀 Starting Raj beer shopee managment server...', 'loading');
+            
+            // Hide the launch button
+            event.target.style.display = 'none';
+            
+            // Use a more reliable method to start the server
+            setTimeout(() => {
+                try {
+                    // Method 1: Try to run the batch file directly
+                    const link = document.createElement('a');
+                    link.href = 'LaunchApp.bat';
+                    link.download = '';
+                    link.click();
+                    
+                    // Wait for server to start
+                    setTimeout(() => {
+                        showStatus('✅ Server started! Opening application...', 'success');
+                        
+                        // Open the application in browser
+                        setTimeout(() => {
+                            window.open('http://127.0.0.1:5000', '_blank');
+                            showStatus('🎉 Application launched successfully! Check your browser.', 'success');
+                        }, 3000);
+                    }, 8000);
+                    
+                } catch (error) {
+                    showStatus('❌ Error starting server. Please run LaunchApp.bat manually.', 'error');
+                    console.error('Error:', error);
+                }
+            }, 1000);
+        }
+
+        // Auto-launch on page load (optional)
+        window.addEventListener('load', () => {
+            // Uncomment the line below to auto-launch when page loads
+            // launchApp();
+        });
+    </script>
+</body>
+</html>
